@@ -1,0 +1,45 @@
+name: restaurant_app
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # === FIREBASE PACKAGES (versions compatibles entre elles) ===
+  firebase_core: ^2.24.2
+  firebase_auth: ^4.16.0
+  cloud_firestore: ^4.13.6
+  firebase_storage: ^11.6.0
+  pdf: ^3.10.6
+  printing: ^5.12.0
+
+  # === AUTRES UTILES ===
+  provider: ^6.0.5
+  intl: ^0.17.0
+  cupertino_icons: ^1.0.8
+  fl_chart: ^0.66.0
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/fonts/
+
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
