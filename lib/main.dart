@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
+
 import 'providers/cart_provider.dart';
-import 'screens/table_input_page.dart';
+import 'providers/theme_provider.dart';    // 🔥 AJOUT
+import 'screens/home_page.dart';
 
 String? currentTable;
 
@@ -19,18 +21,39 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => CartProvider()), // ✅ ici
+        ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),   // 🔥 AJOUT
       ],
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Restaurant App',
-        theme: ThemeData(
-          primaryColor: const Color(0xFF2E7D32),
-          colorScheme:
-          ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-          useMaterial3: true,
-        ),
-        home: const TableInputPage(),
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, child) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'Restaurant App',
+
+            // 🌞 Light mode
+            theme: ThemeData(
+              brightness: Brightness.light,
+              primaryColor: const Color(0xFF2E7D32),
+              colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
+              useMaterial3: true,
+            ),
+
+            // 🌙 Dark mode
+            darkTheme: ThemeData(
+              brightness: Brightness.dark,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFF2E7D32),
+                brightness: Brightness.dark,
+              ),
+              useMaterial3: true,
+            ),
+
+            // 🔥 Mode actif selon SharedPreferences
+            themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+
+            home: const HomePage(),
+          );
+        },
       ),
     );
   }

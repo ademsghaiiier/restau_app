@@ -10,23 +10,53 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
+    with TickerProviderStateMixin {
+  late AnimationController _logoController;
+  late Animation<double> _logoScale;
+
+  late AnimationController _textController;
+  late Animation<double> _textOpacity;
+  late Animation<Offset> _textSlide;
 
   @override
   void initState() {
     super.initState();
 
-    // Animation du logo
-    _controller = AnimationController(
+    // 🎯 Animation du logo (Scale)
+    _logoController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2),
+      duration: const Duration(milliseconds: 900),
     );
-    _animation = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _controller.forward();
+    _logoScale = CurvedAnimation(
+      parent: _logoController,
+      curve: Curves.easeOutBack,
+    );
 
-    // Redirection automatique vers HomePage après 3 secondes
+    _logoController.forward();
+
+    // ✨ Animation du texte (Fade + Slide)
+    _textController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+
+    _textOpacity = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _textController, curve: Curves.easeIn),
+    );
+
+    _textSlide = Tween<Offset>(
+      begin: const Offset(0, 0.3),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(parent: _textController, curve: Curves.easeOut),
+    );
+
+    // ⏳ Lancer texte après le logo
+    Future.delayed(const Duration(milliseconds: 700), () {
+      _textController.forward();
+    });
+
+    // 🔄 Redirection vers HomePage
     Timer(const Duration(seconds: 3), () {
       Navigator.pushReplacement(
         context,
@@ -37,7 +67,8 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   void dispose() {
-    _controller.dispose();
+    _logoController.dispose();
+    _textController.dispose();
     super.dispose();
   }
 
@@ -53,46 +84,67 @@ class _SplashPageState extends State<SplashPage>
           ),
         ),
         child: Center(
-          child: ScaleTransition(
-            scale: _animation,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // 🖼️ Logo Internet
-                ClipRRect(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // 🖼️ Logo animé
+              ScaleTransition(
+                scale: _logoScale,
+                child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: Image.network(
                     'https://static.vecteezy.com/system/resources/previews/052/792/818/non_2x/restaurant-logo-design-vector.jpg',
-                    width: 180,
-                    height: 180,
+                    width: 170,
+                    height: 170,
                     fit: BoxFit.cover,
                   ),
                 ),
-                const SizedBox(height: 30),
-                const Text(
-                  'Restaurant App',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 1.5,
+              ),
+
+              const SizedBox(height: 35),
+
+              // ✨ Texte animé
+              FadeTransition(
+                opacity: _textOpacity,
+                child: SlideTransition(
+                  position: _textSlide,
+                  child: Column(
+                    children: const [
+                      Text(
+                        'Restaurant App',
+                        style: TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        'Le goût, la qualité et la rapidité 🍽️',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.white70,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Le goût, la qualité et la rapidité 🍕',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.white70,
-                  ),
-                ),
-                const SizedBox(height: 40),
-                const CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+
+              const SizedBox(height: 40),
+
+              // ⏳ Loader stylé
+              const SizedBox(
+                width: 40,
+                height: 40,
+                child: CircularProgressIndicator(
                   strokeWidth: 3,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

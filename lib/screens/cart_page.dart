@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:printing/printing.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import '../main.dart';
@@ -12,159 +11,250 @@ class CartPage extends StatelessWidget {
 
   Future<void> _validerCommande(BuildContext context, CartProvider cart) async {
     final pdfService = PdfService();
-    final pdfData = await pdfService.generateOrderPdf(cart.items, cart.total);
+    await pdfService.generateOrderPdf(cart.items, cart.total);
 
     final db = FirebaseFirestore.instance;
 
-    // 🧾 Enregistrement de la commande dans Firestore
     await db.collection('orders').add({
       'date': DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now()),
-      'items': cart.items, // ✅ Liste de maps
+      'items': cart.items,
       'total': cart.total,
       'status': 'en attente',
       'table': currentTable ?? 'inconnue',
     });
 
-    // 🖨️ Génération du PDF local
-    await Printing.layoutPdf(onLayout: (format) async => pdfData);
+    cart.clearCart();
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Commande validée et PDF généré ✅'),
-        behavior: SnackBarBehavior.floating,
+        content: Text('Commande validée ✔️'),
+        backgroundColor: Colors.green,
       ),
     );
-
-    cart.clearCart();
   }
 
   @override
   Widget build(BuildContext context) {
     final cart = Provider.of<CartProvider>(context);
+    final items = cart.items;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        elevation: 2,
-        backgroundColor: const Color(0xFF2E7D32),
+        elevation: 0,
+        backgroundColor: Colors.green.shade700,
         title: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.network(
-              'https://static.vecteezy.com/system/resources/previews/052/792/818/non_2x/restaurant-logo-design-vector.jpg',
-              height: 30,
-            ),
+            const Icon(Icons.shopping_cart, color: Colors.white),
             const SizedBox(width: 10),
-            const Text('Mon Panier'),
+            const Text(
+              "Mon Panier",
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
       ),
-      body: cart.items.isEmpty
-          ? const Center(
-        child: Text(
-          'Votre panier est vide 🛒',
-          style: TextStyle(
-            fontSize: 18,
-            color: Colors.black54,
+
+      // 🌈 Background premium
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.green.shade800, Colors.green.shade400, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
-      )
-          : Column(
-        children: [
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-              itemCount: cart.items.length,
-              itemBuilder: (context, index) {
-                final item = cart.items[index];
-                return Card(
-                  margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 3,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.green.shade100,
-                      child: const Icon(Icons.fastfood, color: Colors.green),
-                    ),
-                    title: Text(
-                      item['name'],
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(
-                      '${item['price']} DT × ${item['quantity']}',
-                      style: const TextStyle(color: Colors.black54),
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.redAccent),
-                      onPressed: () => cart.removeFromCart(item['name']),
-                    ),
-                  ),
-                );
-              },
-            ),
+
+        child: items.isEmpty
+            ? const Center(
+          child: Text(
+            'Votre panier est vide 🛒',
+            style: TextStyle(fontSize: 20, color: Colors.white),
           ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 8,
-                  offset: Offset(0, -2),
-                ),
-              ],
+        )
+            : Column(
+          children: [
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final item = items[index];
+
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOut,
+                    margin: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.15),
+                          blurRadius: 10,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(14),
+                      leading: CircleAvatar(
+                        radius: 28,
+                        backgroundColor: Colors.green.shade100,
+                        child: const Icon(Icons.fastfood_rounded,
+                            color: Colors.green, size: 28),
+                      ),
+
+                      title: Text(
+                        item['name'],
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 6),
+
+                          // 🔥 Row quantité
+                          Row(
+                            children: [
+                              // ➖
+                              InkWell(
+                                onTap: () =>
+                                    cart.decreaseQuantity(item['name']),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.red.shade50,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  padding: const EdgeInsets.all(6),
+                                  child: const Icon(Icons.remove,
+                                      color: Colors.red, size: 20),
+                                ),
+                              ),
+
+                              const SizedBox(width: 12),
+
+                              Text(
+                                "${item['quantity']}",
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+
+                              const SizedBox(width: 12),
+
+                              // ➕
+                              InkWell(
+                                onTap: () =>
+                                    cart.increaseQuantity(item['name']),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.shade50,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  padding: const EdgeInsets.all(6),
+                                  child: const Icon(Icons.add,
+                                      color: Colors.green, size: 20),
+                                ),
+                              ),
+
+                              const Spacer(),
+
+                              // 💵 Prix
+                              Text(
+                                "${item['price']} DT",
+                                style: const TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+
+                      // ❌ icône supprimer
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_forever,
+                            color: Colors.red, size: 30),
+                        onPressed: () =>
+                            cart.removeFromCart(item['name']),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Total :',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+
+            // 🔥 TOTAL + bouton valider
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.95),
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(30)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 12,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Total :',
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.bold),
                       ),
-                    ),
-                    Text(
-                      '${cart.total.toStringAsFixed(2)} DT',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green,
+                      Text(
+                        '${cart.total.toStringAsFixed(2)} DT',
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () async => await _validerCommande(context, cart),
-                    icon: const Icon(Icons.check_circle_outline, size: 22),
-                    label: const Text(
-                      'Valider la commande',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2E7D32),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () async =>
+                      await _validerCommande(context, cart),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green.shade700,
+                        padding:
+                        const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(40),
+                        ),
+                      ),
+                      child: const Text(
+                        "VALIDER LA COMMANDE",
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

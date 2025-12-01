@@ -37,12 +37,11 @@ class _AdminStatsPageState extends State<AdminStatsPage> {
       final total = (data['total'] ?? 0).toDouble();
       final status = data['status'] ?? 'en attente';
       final dateStr = data['date'] ?? '';
+
       String day = dateStr.split(' ').first;
 
       sales += total;
-      if (statusTemp.containsKey(status)) {
-        statusTemp[status] = statusTemp[status]! + 1;
-      }
+      statusTemp[status] = (statusTemp[status] ?? 0) + 1;
       salesPerDay[day] = (salesPerDay[day] ?? 0) + total;
     }
 
@@ -56,154 +55,229 @@ class _AdminStatsPageState extends State<AdminStatsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF2E7D32),
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.network(
-              'https://static.vecteezy.com/system/resources/previews/052/792/818/non_2x/restaurant-logo-design-vector.jpg',
-              height: 28,
-            ),
-            const SizedBox(width: 10),
-            const Text('Statistiques des ventes'),
-          ],
-        ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadStats,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // 🔢 Chiffres clés
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _statCard('Commandes', totalOrders.toString(), Colors.orange),
-                  _statCard('Ventes (DT)', totalSales.toStringAsFixed(2), Colors.green),
-                ],
-              ),
-              const SizedBox(height: 20),
+    final size = MediaQuery.of(context).size;
 
-              // 🥧 Graphique camembert (fl_chart)
-              Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                elevation: 4,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
+    return Scaffold(
+      body: Container(
+        width: size.width,
+        height: size.height,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.green.shade800, Colors.green.shade500, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+
+        child: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _loadStats,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(20),
+
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+
+                  // 🔵 HEADER PREMIUM FIXÉ (plus aucun overflow)
+                  Row(
                     children: [
-                      const Text('Répartition des commandes',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        height: 220,
-                        child: PieChart(
-                          PieChartData(
-                            sectionsSpace: 4,
-                            centerSpaceRadius: 40,
-                            sections: [
-                              _pieSection('en attente', statusCount['en attente']!, Colors.orange),
-                              _pieSection('validée', statusCount['validée']!, Colors.blue),
-                              _pieSection('livrée', statusCount['livrée']!, Colors.green),
-                            ],
-                          ),
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back, color: Colors.white, size: 30),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+
+                      Expanded(
+                        child: Column(
+                          children: const [
+                            Icon(Icons.bar_chart_rounded,
+                                color: Colors.white, size: 40),
+                            SizedBox(height: 5),
+                            Text(
+                              "Statistiques des Ventes",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 23,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 20),
 
-              // 📊 Graphique barres (ventes par jour)
-              Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                elevation: 4,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
+                  const SizedBox(height: 25),
+
+                  // 📌 KEY NUMBERS CARDS
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      const Text('Ventes par jour',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 240,
-                        child: BarChart(
-                          BarChartData(
-                            borderData: FlBorderData(show: false),
-                            gridData: const FlGridData(show: false),
-                            titlesData: FlTitlesData(
-                              leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true)),
-                              bottomTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  reservedSize: 28,
-                                  getTitlesWidget: (value, meta) {
-                                    final keys = dailySales.keys.toList();
-                                    if (value.toInt() < keys.length) {
-                                      return Text(keys[value.toInt()],
-                                          style: const TextStyle(fontSize: 10));
-                                    }
-                                    return const SizedBox();
-                                  },
-                                ),
-                              ),
+                      _statCard(
+                        'Commandes',
+                        totalOrders.toString(),
+                        Colors.orangeAccent,
+                        Icons.shopping_bag_rounded,
+                      ),
+                      _statCard(
+                        'Total (DT)',
+                        totalSales.toStringAsFixed(2),
+                        Colors.greenAccent.shade400,
+                        Icons.payments_rounded,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // 🥧 PIE CHART
+                  _sectionTitle("Répartition des Commandes"),
+                  const SizedBox(height: 10),
+
+                  _chartContainer(
+                    PieChart(
+                      PieChartData(
+                        sectionsSpace: 4,
+                        centerSpaceRadius: 40,
+                        sections: [
+                          _pieSection("en attente", statusCount['en attente']!, Colors.orangeAccent),
+                          _pieSection("validée", statusCount['validée']!, Colors.blueAccent),
+                          _pieSection("livrée", statusCount['livrée']!, Colors.green),
+                        ],
+                      ),
+                    ),
+                    height: 260,
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // 📊 BAR CHART
+                  _sectionTitle("Ventes par jour"),
+                  const SizedBox(height: 10),
+
+                  _chartContainer(
+                    BarChart(
+                      BarChartData(
+                        borderData: FlBorderData(show: false),
+                        gridData: const FlGridData(show: false),
+                        titlesData: FlTitlesData(
+                          leftTitles: const AxisTitles(
+                              sideTitles: SideTitles(showTitles: true)),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 32,
+                              getTitlesWidget: (value, meta) {
+                                final keys = dailySales.keys.toList();
+                                if (value.toInt() < keys.length) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      DateFormat("dd/MM")
+                                          .format(DateTime.parse(keys[value.toInt()])),
+                                      style: const TextStyle(fontSize: 10),
+                                    ),
+                                  );
+                                }
+                                return const SizedBox();
+                              },
                             ),
-                            barGroups: dailySales.entries
-                                .toList()
-                                .asMap()
-                                .entries
-                                .map((e) => BarChartGroupData(
+                          ),
+                        ),
+                        barGroups: dailySales.entries.toList().asMap().entries.map(
+                              (e) {
+                            return BarChartGroupData(
                               x: e.key,
                               barRods: [
                                 BarChartRodData(
                                   toY: e.value.value,
-                                  color: Colors.green,
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.green.shade700,
+                                      Colors.greenAccent.shade400
+                                    ],
+                                    begin: Alignment.bottomCenter,
+                                    end: Alignment.topCenter,
+                                  ),
                                   width: 18,
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.circular(6),
                                 )
                               ],
-                            ))
-                                .toList(),
-                          ),
-                        ),
+                            );
+                          },
+                        ).toList(),
                       ),
-                    ],
+                    ),
+                    height: 260,
                   ),
-                ),
+
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  PieChartSectionData _pieSection(String label, int value, Color color) {
-    final total = statusCount.values.fold<int>(0, (a, b) => a + b);
-    final percentage = total == 0 ? 0 : (value / total * 100);
-    return PieChartSectionData(
-      color: color,
-      value: value.toDouble(),
-      title: '${percentage.toStringAsFixed(1)}%',
-      radius: 60,
-      titleStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+  // 🎨 TITLE STYLE
+  Widget _sectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(
+          fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
     );
   }
 
-  Widget _statCard(String title, String value, Color color) {
+  // 🧊 CHART CONTAINER
+  Widget _chartContainer(Widget chart, {double height = 250}) {
+    return Container(
+      width: double.infinity,
+      height: height,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.85),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 6),
+          )
+        ],
+      ),
+      child: chart,
+    );
+  }
+
+  // ⭐ PIE CHART SECTION
+  PieChartSectionData _pieSection(String label, int value, Color color) {
+    final total = statusCount.values.fold<int>(0, (a, b) => a + b);
+    final percentage = total == 0 ? 0 : (value / total * 100);
+
+    return PieChartSectionData(
+      color: color,
+      value: value.toDouble(),
+      radius: 55,
+      title: '${percentage.toStringAsFixed(1)}%',
+      titleStyle: const TextStyle(
+        color: Colors.white,
+        fontSize: 13,
+        fontWeight: FontWeight.bold,
+      ),
+    );
+  }
+
+  // 📌 KEY CARD
+  Widget _statCard(String title, String value, Color color, IconData icon) {
     return Card(
-      elevation: 4,
+      elevation: 8,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
         width: 150,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           gradient: LinearGradient(
@@ -214,11 +288,21 @@ class _AdminStatsPageState extends State<AdminStatsPage> {
         ),
         child: Column(
           children: [
-            Text(title, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+            Icon(icon, color: Colors.white, size: 35),
             const SizedBox(height: 8),
-            Text(value,
-                style: const TextStyle(
-                    color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(
+              title,
+              style: const TextStyle(color: Colors.white70, fontSize: 14),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
       ),
